@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open CT · 数字划消</title>
+<style>:root{
+  --bg:#F4F5F7;--card:#FFFFFF;--ink:#222733;--muted:#61697A;--line:#E3E6EC;
+  --accent:#2B4FC4;--accent-soft:#EDF1FB;--radius:12px;--soft:#FAFBFC;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--bg);font-size:15px;line-height:1.55;
+}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.site-header{background:var(--card);border-bottom:1px solid var(--line)}
+.site-header .inner{max-width:880px;margin:auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
+.brand svg{display:block;flex:none}
+.brand-version{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+.wrap{max-width:820px;padding:31px 20px 0;margin:auto}
+.wrap.wide{max-width:960px}
+h1,h2,h3,p{margin:0}
+h1{font-size:29px;line-height:1.25;font-weight:700;margin-bottom:7px;letter-spacing:-.025em}
+h2{font-size:18px;font-weight:650}
+h3{font-size:15px;font-weight:650}
+.lead,.muted{color:var(--muted)}
+.lead{margin-bottom:19px}
+.muted{font-size:13px}
+.card{padding:21px 22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+label{display:block;font-size:13px;font-weight:600}
+input,select{display:block;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:39px}
+#participant{width:min(220px,100%);margin:6px 0}
+.protocol{margin:17px 0;border-block:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.protocol span{color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:13px}
+.fields input{width:100%;margin-top:4px}
+.seed-field{grid-column:1/-1}
+details summary{cursor:pointer;font-weight:650}
+.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:flex-end;margin-top:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 15px;border:1px solid var(--line);
+  border-radius:9px;background:var(--card);cursor:pointer;font-weight:600}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.btn.primary:hover{background:#2443a5}
+.btn:disabled{opacity:.55;cursor:default}
+.form-error{margin-top:12px;color:#7e350f}
+.app-footer{padding-top:17px;padding-bottom:22px;color:var(--muted);font-size:12px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.examples{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}
+.example{margin:0;text-align:center}
+.example .stimulus{margin:auto;cursor:default}
+.example figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.in-task{overflow:hidden;overscroll-behavior:none}
+.in-task .site-header,.in-task .app-footer{display:none}
+.task{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.task-bar{position:relative;z-index:2;display:flex;align-items:center;gap:12px;min-height:63px;padding:8px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.task-bar #remaining{margin-left:auto;min-width:40px;font-variant-numeric:tabular-nums}
+.hit-plane{position:absolute;inset:63px 0 0;touch-action:none}
+.stimulus-row{position:fixed;display:flex;gap:8px;width:max-content;user-select:none;-webkit-user-select:none}
+.stimulus{display:block;position:relative;width:56px;height:56px;flex:0 0 56px;cursor:pointer;
+  background:#FFFFFF;color:var(--ink);border:1px solid var(--line);border-radius:7px;touch-action:none}
+.stimulus svg{display:block;width:54px;height:54px;pointer-events:none}
+.stimulus.marked::after{content:"";position:absolute;width:37px;height:2px;background:var(--ink);top:26px;left:9px;transform:rotate(-43deg);pointer-events:none}
+.next-row{position:fixed;z-index:1}
+dialog{max-width:min(370px,calc(100% - 24px));padding:19px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(34,39,51,.42)}
+dialog p{margin-top:5px;color:var(--muted)}
+.report-meta{color:var(--muted);margin-bottom:13px;overflow-wrap:anywhere}
+.report-status{margin-bottom:12px;padding-left:10px;border-left:3px solid #7B8FBA;color:var(--muted)}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px}
+.metric{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.metric .value{font-size:22px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.metric .name,.metric .n{font-size:12px;color:var(--muted)}
+.metric.primary{background:var(--accent-soft);border-color:#C9D4F2}
+.metric.primary .value{color:var(--accent)}
+.report-sections{margin-top:17px}
+.report-sections details{border-top:1px solid var(--line);padding:10px 0}
+.report-sections h3{margin:10px 0 5px}
+.table-frame{overflow:auto}
+.results-table{width:100%;border-collapse:collapse;font-size:13px;margin:7px 0}
+.results-table th,.results-table td{text-align:start;padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.results-table td{font-variant-numeric:tabular-nums}
+.results-table th[scope="row"]{font-weight:500}
+.chart{display:block;width:100%;max-height:230px;margin:8px 0;color:var(--ink)}
+@media(max-width:620px){.wrap{padding:22px 13px 0}.card{padding:15px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.task-bar{padding-inline:10px;gap:7px}.app-footer{padding-bottom:20px}}
+@page{size:A4;margin:14mm}
+@media print{
+  :root{background:white;color:#181b20}
+  .site-header,.report-actions{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .card{border:none;padding:0}
+  .app-footer{padding-top:10mm}
+  .table-frame{overflow:visible}
+  .results-table thead{display:table-header-group}
+  .results-table tr,.metric,.chart{break-inside:avoid}
+  details:not([open])>*:not(summary){display:none!important}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#2B4FC4"/><path d="M10 10h10v10H10zM7 23 23 7" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Open CT</b><span class="brand-version">v1.1.0</span></div>
+    </div>
+    <label class="language"><span class="sr-only" data-i18n="language"></span><select id="language"><option value="zh">中文</option><option value="en">English</option></select></label>
+  </div>
+</header>
+<main>
+  <section id="view-idle" class="wrap">
+    <h1 tabindex="-1" data-i18n="setup_title"></h1>
+    <p class="lead" data-i18n="setup_lead"></p>
+    <form id="setup" class="card">
+      <label for="participant" data-i18n="participant"></label>
+      <input id="participant" type="text" value="P01" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="participant-hint">
+      <p class="muted" id="participant-hint" data-i18n="participant_hint"></p>
+      <div class="protocol" id="protocol-summary"></div>
+      <details>
+        <summary data-i18n="advanced"></summary>
+        <div class="fields">
+          <label><span data-i18n="duration_config"></span><input name="duration" id="duration" type="number" min="1" max="3600" value="180" required></label>
+          <label><span data-i18n="practice_config"></span><input name="practiceRows" type="number" min="1" max="30" value="3" required></label>
+          <label><span data-i18n="items_config"></span><input name="items" type="number" min="4" max="24" value="12" required></label>
+          <label><span data-i18n="targets_config"></span><input name="targets" type="number" min="1" max="23" value="4" required></label>
+          <label class="seed-field"><span data-i18n="seed_config"></span><input name="seed" type="text" maxlength="128" autocomplete="off" spellcheck="false"></label>
+        </div>
+      </details>
+      <p id="setup-error" class="form-error" role="alert" hidden></p>
+      <div class="actions"><button class="btn primary" type="submit" data-i18n="show_instructions"></button></div>
+    </form>
+  </section>
+  <section id="view-instructions" class="wrap" hidden>
+    <h1 tabindex="-1" data-i18n="instructions"></h1>
+    <div class="card">
+      <p data-i18n="directions"></p>
+      <div class="examples" id="stim-examples"></div>
+      <p class="muted" data-i18n="instructions_extra"></p>
+      <p class="form-error" id="instructions-error" role="alert" hidden></p>
+      <div class="actions"><button class="btn" id="back-settings" data-i18n="back_settings"></button><button class="btn primary" id="start-practice" data-i18n="start_practice"></button></div>
+    </div>
+  </section>
+  <section id="view-task" class="task" hidden>
+    <div class="task-bar">
+      <strong id="phase-label"></strong>
+      <span id="progress" role="status"></span>
+      <span id="remaining" role="timer"></span>
+      <button class="btn" id="request-end" data-i18n="end_task"></button>
+    </div>
+    <div id="hit-plane" class="hit-plane"><div id="stimulus-row" class="stimulus-row" role="group" aria-label=""></div></div>
+    <button class="btn primary next-row" id="next-row" data-i18n="next_row" disabled></button>
+    <dialog id="end-dialog" aria-labelledby="end-title">
+      <h2 id="end-title" data-i18n="end_confirm_title"></h2>
+      <p data-i18n="end_confirm_text"></p>
+      <div class="actions"><button class="btn" id="cancel-end" data-i18n="continue"></button><button class="btn primary" id="confirm-end" data-i18n="end_task"></button></div>
+    </dialog>
+  </section>
+  <section id="view-practice-review" class="wrap" hidden>
+    <h1 tabindex="-1" data-i18n="practice_review"></h1>
+    <div class="card">
+      <p id="practice-feedback"></p>
+      <p id="review-error" class="form-error" role="alert" hidden></p>
+      <div class="actions"><button class="btn" id="save-practice" data-i18n="download_practice"></button><button class="btn" id="repeat-practice" data-i18n="repeat_practice"></button><button class="btn primary" id="start-formal" data-i18n="start_formal"></button></div>
+    </div>
+  </section>
+  <section id="view-report" class="wrap wide" hidden>
+    <div id="report"></div>
+    <div class="actions report-actions"><button class="btn" id="again" data-i18n="new_session"></button><button class="btn" id="print-report" data-i18n="print"></button><button class="btn primary" id="save-formal" data-i18n="download"></button></div>
+  </section>
+</main>
+<footer class="wrap app-footer" data-i18n="research_only"></footer>
+<script>'use strict';
+(()=>{
+// protocol
+const DEFAULTS=Object.freeze({duration:180,practiceRows:3,items:12,targets:4});
+const VERSIONS=Object.freeze({app:'1.1.0',protocol:'1',random:'fnv1a32-xorshift32-v1',score:'ct-1.1.0',schema:'ct-1.0.0'});
+const STIMULI=['3-above','3-below','8-above','8-below'];
+const SIZE=Object.freeze({cell:56,gap:8,margin:12,y:120,minHeight:245});
+const layoutWidth=n=>n*SIZE.cell+(n-1)*SIZE.gap;
+const layoutFits=(layout,width,height,offsetLeft=0,offsetTop=0)=>
+  width>=layout.width+2*SIZE.margin && height>=SIZE.minHeight &&
+  layout.x>=offsetLeft+SIZE.margin && layout.y>=offsetTop &&
+  layout.x+layout.width<=offsetLeft+width-SIZE.margin &&
+  layout.y+SIZE.cell+60<=offsetTop+height;
+
+function configFrom(fields={}) {
+  const config={}, errors=[];
+  const limits={duration:[1,3600],practiceRows:[1,30],items:[4,24],targets:[1,23]};
+  for(const [key,[min,max]] of Object.entries(limits)){
+    const value=fields[key]==null?DEFAULTS[key]:Number(fields[key]);
+    if(!Number.isInteger(value)||value<min||value>max) errors.push(key);
+    config[key]=value;
+  }
+  if(config.targets>=config.items&&!errors.includes('targets')) errors.push('targets');
+  config.seed=String(fields.seed??'').trim();
+  if(config.seed.length>128) errors.push('seed');
+  config.protocolId=Object.keys(DEFAULTS).every(k=>config[k]===DEFAULTS[k])?'CT-NCT-01':'CT-NCT-CUSTOM';
+  config.protocolVersion=VERSIONS.protocol;
+  return {config,errors};
+}
+
+function freshSeed() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+}
+function deriveSeed(seed,scope) {
+  let state=2166136261;
+  for(const byte of new TextEncoder().encode(JSON.stringify([seed,scope]))) {
+    state=Math.imul(state^byte,16777619);
+  }
+  return (state>>>0)||1;
+}
+function random(seed) {
+  let state=seed||1;
+  return ()=>{
+    state^=state<<13; state^=state>>>17; state^=state<<5;
+    return (state>>>0)/4294967296;
+  };
+}
+function generateRow(config,phaseSeed,index) {
+  const distractors=config.items-config.targets;
+  const counts=Array(3).fill(Math.floor(distractors/3));
+  for(let i=0;i<distractors%3;i++) counts[(i+index)%3]++;
+  const row=Array(config.targets).fill(STIMULI[0]);
+  counts.forEach((n,i)=>row.push(...Array(n).fill(STIMULI[i+1])));
+  const rnd=random(deriveSeed(phaseSeed,index));
+  for(let i=row.length-1;i>0;i--){
+    const j=Math.floor(rnd()*(i+1));
+    [row[i],row[j]]=[row[j],row[i]];
+  }
+  return row;
+}
+
+function protocolFingerprint(config){
+  const payload=JSON.stringify([config.protocolId,config.protocolVersion,VERSIONS.random,
+    config.duration,config.practiceRows,config.items,config.targets,SIZE.cell,SIZE.gap,SIZE.y]);
+  let hash=0xcbf29ce484222325n;
+  for(const byte of new TextEncoder().encode(payload)) hash=BigInt.asUintN(64,(hash^BigInt(byte))*0x100000001b3n);
+  return hash.toString(16).padStart(16,'0');
+}
+
+// runner
+
+class Run {
+  constructor({config,phase,attempt,participantId,sessionId,startedUtc,device={}}) {
+    Object.assign(this,{config:{...config},phase,attempt,participantId,sessionId,startedUtc,device});
+    this.trialId=phase==='formal'?'formal':'practice-'+attempt;
+    this.phaseSeed=deriveSeed(config.seed,phase==='formal'?'formal':'practice:'+attempt);
+    this.state=phase==='formal'?'running':'practice';
+    this.rows=[];
+    this.events=[];
+    this.frames=[];
+    this.longTasks=[];
+    this.qualityEvents=[];
+    this.startedAt=null;
+    this.deadline=null;
+    this.endedAt=null;
+    this.finishedHandlingAt=null;
+    this.reason=null;
+  }
+  get active() {return this.state==='running'||this.state==='practice';}
+  get current() {return this.rows.at(-1)??null;}
+  planNext() {
+    if(!this.active||(this.current&&this.current.state!=='submitted')) return null;
+    const index=this.rows.length;
+    if(this.phase==='practice'&&index>=this.config.practiceRows) return null;
+    const id=this.trialId+'-r'+(index+1);
+    const items=generateRow(this.config,this.phaseSeed,index).map((code,i)=>
+      ({id:id+'-i'+(i+1),index:i+1,code,target:code===STIMULI[0],box:null,selected:false}));
+    const row={id,index:index+1,items,state:'planned',onset:null,end:null,layout:null};
+    this.rows.push(row);
+    return row;
+  }
+  present(rowId,at,geometry) {
+    const row=this.current;
+    if(!this.active||row?.id!==rowId||row.state!=='planned') return false;
+    if(this.deadline!==null&&at>=this.deadline) {this.end('deadline',at); return false;}
+    if(this.startedAt===null){
+      this.startedAt=at;
+      if(this.phase==='formal') this.deadline=at+1000*this.config.duration;
+    }
+    row.state='presented';
+    row.onset=at;
+    const {boxes,...layout}=geometry;
+    row.layout=layout;
+    row.items.forEach((item,i)=>{item.box=boxes?.[i]??{
+      x:layout.x+i*(layout.cell+layout.gap),y:layout.y,width:layout.cell,height:layout.cell
+    };});
+    return true;
+  }
+  checkInput(rowId,eventAt,handledAt) {
+    if(!this.active) return 'closed';
+    if(this.deadline!==null&&(handledAt>=this.deadline||eventAt>=this.deadline)) return 'late';
+    if(this.current?.id!==rowId||this.current.state!=='presented') return 'stale_row';
+    if(!Number.isFinite(eventAt)||!Number.isFinite(handledAt)||eventAt<this.current.onset||eventAt>handledAt) return 'stale_time';
+    return null;
+  }
+  record(event,outcome) {
+    this.events.push({...event,id:this.trialId+'-e'+(this.events.length+1),outcome});
+    return outcome;
+  }
+  select(input) {
+    if(!this.active) return 'closed';
+    const event={...input,kind:'pointer'};
+    let result=this.checkInput(input.rowId,input.eventAt,input.handledAt);
+    if(!result&&!input.primary) result='non_primary';
+    if(!result&&!['mouse','touch'].includes(input.pointerType)) result='unsupported_pointer';
+    if(!result&&input.button!==0) result='non_primary';
+    if(!result){
+      const row=this.current, item=row.items.find(x=>x.id===input.itemId);
+      if(!input.itemId) result='blank';
+      else if(!item) result='stale_item';
+      else if(!(input.clientX>=item.box.x&&input.clientX<item.box.x+item.box.width&&
+          input.clientY>=item.box.y&&input.clientY<item.box.y+item.box.height)) result='outside_item';
+      else if(item.selected) result='duplicate';
+      else{
+        item.selected=true;
+        result=item.target?'correct':'incorrect';
+      }
+    }
+    this.record(event,result);
+    if(result==='late'&&input.handledAt>=this.deadline) this.end('deadline',input.handledAt);
+    return result;
+  }
+  submit(rowId,handledAt,eventAt=handledAt) {
+    if(!this.active) return 'closed';
+    const result=this.checkInput(rowId,eventAt,handledAt)||'submitted';
+    this.record({kind:'submit',rowId,handledAt,eventAt},result);
+    if(result==='late'&&handledAt>=this.deadline) this.end('deadline',handledAt);
+    if(result==='submitted'){
+      const row=this.current;
+      row.state='submitted';
+      row.end=handledAt;
+      if(this.phase==='practice'&&row.index===this.config.practiceRows) this.end('practice_complete',handledAt);
+    }
+    return result;
+  }
+  end(reason,at) {
+    if(!this.active) return false;
+    if(this.deadline!==null&&at>=this.deadline) reason='deadline';
+    if(reason==='deadline'&&(this.deadline===null||at<this.deadline)) return false;
+    const completed=reason==='deadline'||reason==='practice_complete';
+    this.endedAt=reason==='deadline'?this.deadline:at;
+    this.finishedHandlingAt=at;
+    this.reason=reason;
+    this.state=completed?'finished':'aborted';
+    if(this.current?.state==='presented'){
+      this.current.state=reason==='deadline'?'timed_out':'interrupted';
+      this.current.end=this.endedAt;
+    }
+    return true;
+  }
+}
+
+// quality
+function assessQuality(run,submittedCount){
+  const inputTypes=[...new Set(run.events.filter(e=>['correct','incorrect','duplicate','blank'].includes(e.outcome)).map(e=>e.pointerType))];
+  const technicalFlags=[],conditions=[],statisticalFlags=[];
+  if(run.state==='aborted') technicalFlags.push('aborted');
+  if(run.startedAt===null) technicalFlags.push('no_exposure');
+  if(run.frames.some(f=>f.delta>50)||run.longTasks.length) technicalFlags.push('timing_events');
+  if(run.config.protocolId!=='CT-NCT-01') conditions.push('custom_protocol');
+  if(inputTypes.includes('touch')) conditions.push('touch_condition');
+  if(inputTypes.length>1) conditions.push('mixed_input');
+  if(!submittedCount) statisticalFlags.push('no_submitted_rows');
+  const partial=run.phase==='formal'&&run.reason!=='deadline';
+  const comparability=partial?'partial_session':conditions.length?'nonstandard_conditions':
+    inputTypes[0]==='mouse'?'standard_mouse_condition':'input_condition_unknown';
+  return {state:run.state,reason:run.reason,inputTypes,technicalFlags,conditions,statisticalFlags,
+    technicalStatus:run.startedAt===null?'no_exposure':technicalFlags.length?'needs_review':'completed',
+    clinicalStatus:'unvalidated',comparability,partial,flags:[...technicalFlags,...conditions,...statisticalFlags]};
+}
+
+// scoring
+
+const sum=xs=>xs.reduce((a,b)=>a+b,0);
+const avg=xs=>xs.length?sum(xs)/xs.length:null;
+const ratio=(a,b)=>b>0?a/b:null;
+const accepted=e=>e.outcome==='correct'||e.outcome==='incorrect';
+const byTime=(a,b)=>a.eventAt-b.eventAt;
+
+const byNature={
+  primary:['net_per_min'],
+  exploratory:['submitted_d_prime','submitted_criterion_c','distractor_false_rate','correct_interval_rmssd_ms',
+    'correct_interval_lag1','post_error_interval_delta_ms','correct_rate_time_slope','net_rate_time_slope',
+    'mark_distance_median_px','mark_speed_median_px_s','backward_jump_rate','immediate_revisit_rate','delayed_revisit_rate']
+};
+
+// Same inverse-normal approximation used in Open CPT. Log-linear probabilities are strictly interior.
+const centralNumerator=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239];
+const centralDenominator=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572,1];
+const tailNumerator=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+const tailDenominator=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416,1];
+const polynomial=(coefficients,x)=>coefficients.reduce((value,coefficient)=>value*x+coefficient,0);
+function normalQuantile(p){
+  if(p<.02425||p>1-.02425){
+    const tail=p<.5?p:1-p, q=Math.sqrt(-2*Math.log(tail));
+    return (p<.5?1:-1)*polynomial(tailNumerator,q)/polynomial(tailDenominator,q);
+  }
+  const q=p-.5, r=q*q;
+  return q*polynomial(centralNumerator,r)/polynomial(centralDenominator,r);
+}
+
+function transitions(selections) {
+  return selections.slice(1).map((to,i)=>{
+    const from=selections[i], steps=to.position-from.position;
+    return {steps,ms:to.eventAt-from.eventAt,px:Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)};
+  });
+}
+function revisits(events){
+  const marked=new Set();
+  let previous=null,immediate=0,delayed=0,unresolved=0;
+  const attempts=events.filter(e=>accepted(e)||e.outcome==='duplicate').sort(byTime);
+  for(const event of attempts){
+    if(accepted(event)) marked.add(event.itemId);
+    else if(!marked.has(event.itemId)) unresolved++;
+    else if(event.itemId===previous) immediate++;
+    else delayed++;
+    previous=event.itemId;
+  }
+  return {n:attempts.length,immediate,delayed,unresolved};
+}
+
+function quantile(sorted,p) {
+  if(!sorted.length) return null;
+  const pos=(sorted.length-1)*p, lo=Math.floor(pos);
+  return sorted[lo]+(sorted[Math.ceil(pos)]-sorted[lo])*(pos-lo);
+}
+
+function distribution(values) {
+  const ordered=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  const n=ordered.length,mean=avg(ordered),median=quantile(ordered,.5);
+  const sd=n>1?Math.sqrt(sum(ordered.map(v=>(v-mean)**2))/(n-1)):null;
+  return {n,mean,median,sd,
+    iqr:n?quantile(ordered,.75)-quantile(ordered,.25):null,
+    mad:quantile(ordered.map(v=>Math.abs(v-median)).sort((a,b)=>a-b),.5),
+    p10:quantile(ordered,.1),p90:quantile(ordered,.9),cv:sd!==null&&mean>0?sd/mean:null};
+}
+
+function serialStats(intervalsByRow) {
+  const a=[], b=[];
+  for(const row of intervalsByRow) for(let i=1;i<row.length;i++) {
+    a.push(row[i-1]); b.push(row[i]);
+  }
+  const n=a.length;
+  if(!n) return {n,rmssd:null,lag1:null};
+  const am=avg(a),bm=avg(b);
+  const va=sum(a.map(x=>(x-am)**2)),vb=sum(b.map(x=>(x-bm)**2));
+  const covariance=sum(a.map((x,i)=>(x-am)*(b[i]-bm)));
+  return {n,rmssd:Math.sqrt(avg(a.map((x,i)=>(x-b[i])**2))),
+    lag1:n>1&&va>0&&vb>0?Math.max(-1,Math.min(1,covariance/Math.sqrt(va*vb))):null};
+}
+
+function matchedPostError(rows) {
+  const differences=[];
+  for(const r of rows){
+    if(r.state!=='submitted') continue;
+    const transitions=[];
+    for(let i=1;i<r.selections.length;i++){
+      const from=r.selections[i-1],to=r.selections[i];
+      const delta=to.position-from.position, interval=to.eventAt-from.eventAt;
+      transitions.push({i,interval,afterError:from.outcome==='incorrect',
+        key:[to.outcome,Math.sign(delta),Math.abs(delta)<=2?'near':'far'].join(':')});
+    }
+    const controls=transitions.filter(t=>!t.afterError);
+    const used=new Set();
+    for(const t of transitions.filter(t=>t.afterError)){
+      const candidates=controls.filter(c=>c.key===t.key&&!used.has(c.i)&&Math.abs(c.i-t.i)>1);
+      const nearest=candidates.reduce((best,c)=>!best||Math.abs(c.i-t.i)<Math.abs(best.i-t.i)?c:best,null);
+      if(nearest){used.add(nearest.i); differences.push(t.interval-nearest.interval);}
+    }
+  }
+  return differences;
+}
+
+function resampleRates(rows,seed) {
+  if(rows.length<16) return {};
+  const n=rows.length,l=Math.floor(Math.sqrt(n)),rng=random(deriveSeed(seed,'row-block-ci'));
+  const omissions=[],falseRates=[];
+  for(let b=0;b<999;b++){
+    let targets=0,others=0,hits=0,errors=0;
+    for(let start=0;start<n;start+=l){
+      const first=Math.floor(rng()*(n-l+1));
+      for(let i=0;i<Math.min(l,n-start);i++){
+        const row=rows[first+i];
+        targets+=row.targets; others+=row.others; hits+=row.correct; errors+=row.false;
+      }
+    }
+    omissions.push((targets-hits)/targets); falseRates.push(errors/others);
+  }
+  const bounds=values=>{
+    values.sort((a,b)=>a-b);
+    return {ci_low:quantile(values,.025),ci_high:quantile(values,.975),
+      ci_method:'moving_row_block_bootstrap_95_descriptive',ci_n:n,ci_block_rows:l,ci_replicates:999};
+  };
+  return {submitted_omission_rate:bounds(omissions),submitted_false_rate:bounds(falseRates)};
+}
+
+function score(run) {
+  const eventsByRow=new Map();
+  for(const event of run.events){
+    if(!eventsByRow.has(event.rowId)) eventsByRow.set(event.rowId,[]);
+    eventsByRow.get(event.rowId).push(event);
+  }
+  const rowStats=run.rows.map(row=>{
+    const events=eventsByRow.get(row.id)??[], itemMap=new Map(row.items.map(item=>[item.id,item]));
+    const selections=events.filter(accepted).sort(byTime).map(e=>({...e,position:itemMap.get(e.itemId)?.index}));
+    const hits=selections.filter(e=>e.outcome==='correct'),correct=hits.length,falseN=selections.length-correct;
+    const intervals=hits.slice(1).map((event,i)=>event.eventAt-hits[i].eventAt);
+    const targets=row.items.filter(x=>x.target).length;
+    return {id:row.id,index:row.index,state:row.state,onset:row.onset,end:row.end,targets,
+      others:row.items.length-targets,correct,false:falseN,selected:selections.length,selections,intervals,
+      firstLatency:selections.length?selections[0].eventAt-row.onset:null,
+      completion:row.state==='submitted'?row.end-row.onset:null,
+      repeats:events.filter(x=>x.outcome==='duplicate').length,revisits:revisits(events),
+      moves:transitions(selections),correctMoves:transitions(hits),
+      backwards:selections.slice(1).filter((x,i)=>x.position<selections[i].position).length};
+  });
+  const submitted=rowStats.filter(r=>r.state==='submitted');
+  const terminal=rowStats.find(r=>r.state==='timed_out'||r.state==='interrupted');
+  const elapsed=run.startedAt!==null&&run.endedAt!==null?run.endedAt-run.startedAt:null;
+  const allEvents=rowStats.flatMap(r=>r.selections);
+  const quality=assessQuality(run,submitted.length);
+  const metrics=[];
+  function add(id,estimate,unit,n,options={}){
+    const value=Number.isFinite(estimate)?estimate:null;
+    const {denominator=null,scope='overall',scope_id='',reason=null,status,...extra}=options;
+    const nature=scope==='overall'&&byNature.primary.includes(id)?'primary':
+      scope==='distance_band'||byNature.exploratory.includes(id)?'exploratory':'secondary';
+    metrics.push({metric_id:id,estimate:value,unit,n,denominator,scope,scope_id,nature,
+      status:status??(value===null?'not_applicable':extra.ci_method?'caution':'valid'),
+      reason:reason??(value===null?'insufficient_observations':extra.ci_method?'descriptive_row_block_ci':null),
+      algorithm_version:VERSIONS.score,...extra});
+  }
+  const correct=sum(rowStats.map(r=>r.correct)),falseN=sum(rowStats.map(r=>r.false));
+  const selected=correct+falseN, repeats=sum(rowStats.map(r=>r.repeats));
+  const presented=rowStats.filter(r=>r.onset!==null);
+  const hc=sum(submitted.map(r=>r.correct)),fc=sum(submitted.map(r=>r.false));
+  const tc=sum(submitted.map(r=>r.targets)),dc=sum(submitted.map(r=>r.others)),oc=tc-hc;
+  const intervals=resampleRates(submitted,run.phaseSeed);
+  add('elapsed_ms',elapsed,'ms',presented.length);
+  add('presented_rows_n',presented.length,'count',presented.length);
+  add('correct_n',correct,'count',selected);
+  add('false_n',falseN,'count',selected);
+  add('duplicate_n',repeats,'count',run.events.length);
+  add('net_score',correct-falseN,'count',selected);
+  const partial=quality.partial&&elapsed>0?{status:'caution',reason:'partial_session'}:{};
+  add('correct_per_min',ratio(correct*60000,elapsed),'count/min',correct,{denominator:elapsed,...partial});
+  add('net_per_min',ratio((correct-falseN)*60000,elapsed),'count/min',selected,{denominator:elapsed,...partial});
+  for(const [id,value,n] of [['submitted_rows_n',submitted.length,submitted.length],
+    ['submitted_correct_n',hc,tc],['submitted_false_n',fc,dc],['submitted_targets_n',tc,tc],
+    ['submitted_distractors_n',dc,dc],['submitted_omission_n',tc?oc:null,tc],['submitted_net_score',tc?hc-fc:null,hc+fc]]) add(id,value,'count',n);
+  for(const [id,num,den] of [['submitted_omission_rate',oc,tc],['submitted_false_rate',fc,dc],
+    ['submitted_hit_rate',hc,tc],['submitted_precision',hc,hc+fc]]) add(id,ratio(num,den),'proportion',den,{denominator:den,...intervals[id]});
+  const constant=hc+fc===0||hc+fc===tc+dc;
+  const zHit=tc?normalQuantile((hc+.5)/(tc+1)):null;
+  const zFalse=dc?normalQuantile((fc+.5)/(dc+1)):null;
+  for(const [id,value] of [['submitted_d_prime',zHit-zFalse],['submitted_criterion_c',-(zHit+zFalse)/2]])
+    add(id,tc&&dc?value:null,'ratio',tc+dc,{denominator:tc+dc,
+      ...(tc&&dc?(constant?{status:'invalid',reason:'constant_mark_pattern'}:
+        {status:'caution',reason:'exploratory_submitted_rows'}):{})});
+  const submittedIds=new Set(submitted.map(r=>r.id));
+  const submittedItems=run.rows.filter(r=>submittedIds.has(r.id)).flatMap(r=>r.items);
+  for(const code of STIMULI.slice(1)){
+    const items=submittedItems.filter(x=>x.code===code), errors=items.filter(x=>x.selected).length;
+    const opts={scope:'distractor',scope_id:code,denominator:items.length};
+    add('distractor_presented_n',items.length,'count',items.length,opts);
+    add('distractor_false_n',errors,'count',items.length,opts);
+    add('distractor_false_rate',ratio(errors,items.length),'proportion',items.length,opts);
+  }
+  add('submitted_items_per_min',ratio((tc+dc)*60000,elapsed),'items/min',tc+dc,{denominator:elapsed});
+  add('terminal_correct_n',terminal?.correct,'count',terminal?.selected??0);
+  add('terminal_false_n',terminal?.false,'count',terminal?.selected??0);
+  add('terminal_unselected_targets_n',terminal?terminal.targets-terminal.correct:null,'count',terminal?.targets??0);
+  const datasets=[
+    ['first_latency',presented.map(r=>r.firstLatency).filter(Number.isFinite)],
+    ['row_completion',submitted.map(r=>r.completion)],
+    ['correct_interval',presented.flatMap(r=>r.intervals)]
+  ];
+  for(const [prefix,values] of datasets){
+    const {n,...summary}=distribution(values);
+    for(const [key,value] of Object.entries(summary)) add(prefix+'_'+key+(key==='cv'?'':'_ms'),value,key==='cv'?'ratio':'ms',n);
+  }
+  const serial=serialStats(presented.map(r=>r.intervals));
+  add('correct_interval_rmssd_ms',serial.rmssd,'ms',serial.n);
+  add('correct_interval_lag1',serial.lag1,'ratio',serial.n);
+  const matched=matchedPostError(submitted);
+  add('post_error_interval_delta_ms',matched.length>=5?distribution(matched).median:null,'ms',matched.length,
+    {reason:matched.length>=5?'exploratory_within_row_matching':'insufficient_matched_pairs',...(matched.length>=5?{status:'caution'}:{})});
+  const sensibleInputs=run.events.filter(x=>['correct','incorrect','duplicate','blank','submitted'].includes(x.outcome))
+    .map(x=>x.outcome==='submitted'?x.handledAt:x.eventAt).sort((a,b)=>a-b);
+  const boundaries=elapsed===null?[]:[run.startedAt,...sensibleInputs,run.endedAt];
+  const gaps=boundaries.slice(1).map((t,i)=>t-boundaries[i]);
+  add('longest_no_input_ms',gaps.length?Math.max(...gaps):null,'ms',gaps.length);
+  const moves=presented.flatMap(r=>r.moves);
+  const backwardN=sum(presented.map(r=>r.backwards));
+  add('backward_jump_n',backwardN,'count',moves.length);
+  add('backward_jump_rate',ratio(backwardN,moves.length),'proportion',moves.length,{denominator:moves.length});
+  const distances=distribution(moves.map(m=>m.px));
+  const speeds=distribution(moves.filter(m=>m.ms>0).map(m=>m.px*1000/m.ms));
+  add('mark_distance_median_px',distances.median,'css_px',distances.n);
+  add('mark_speed_median_px_s',speeds.median,'css_px/s',speeds.n);
+  const revisitN=sum(presented.map(r=>r.revisits.n));
+  for(const kind of ['immediate','delayed','unresolved']){
+    const count=sum(presented.map(r=>r.revisits[kind]));
+    add(kind+'_revisit_n',count,'count',revisitN);
+    if(kind!=='unresolved') add(kind+'_revisit_rate',ratio(count,revisitN),'proportion',revisitN,{denominator:revisitN});
+  }
+  const correctMoves=presented.flatMap(r=>r.correctMoves);
+  for(const band of ['1','2','3+']){
+    const values=correctMoves.filter(m=>band==='3+'?Math.abs(m.steps)>=3:Math.abs(m.steps)===Number(band));
+    const summary=distribution(values.map(m=>m.ms)), opts={scope:'distance_band',scope_id:band};
+    add('correct_interval_median_ms',summary.median,'ms',summary.n,opts);
+    add('correct_interval_cv',summary.cv,'ratio',summary.n,opts);
+  }
+  for(let p=1;p<=run.config.items;p++){
+    const positionItems=run.rows.filter(r=>r.state==='submitted').map(r=>r.items[p-1]);
+    const eligible=positionItems.filter(i=>i.target), opts={scope:'position',scope_id:String(p)};
+    add('target_position_n',eligible.length,'count',positionItems.length,opts);
+    add('target_position_hit_rate',ratio(eligible.filter(i=>i.selected).length,eligible.length),'proportion',eligible.length,
+      {...opts,denominator:eligible.length});
+    add('position_duplicate_n',run.events.filter(e=>e.outcome==='duplicate'&&e.itemId?.endsWith('-i'+p)).length,
+      'count',presented.length,opts);
+  }
+  function summarizeSpan(start,end,scope,key,windows){
+    const from=run.startedAt+start,to=run.startedAt+end;
+    const inSpan=t=>t>=from&&(t<to||(end===elapsed&&t===to));
+    const selected=allEvents.filter(e=>inSpan(e.eventAt));
+    const inside=submitted.filter(r=>inSpan(r.end));
+    const exposureMs=sum(presented.map(r=>Math.max(0,Math.min(to,r.end??to)-Math.max(from,r.onset))));
+    const correct=selected.filter(e=>e.outcome==='correct').length,falseN=selected.length-correct;
+    const targets=sum(inside.map(r=>r.targets)), nonTargets=sum(inside.map(r=>r.others));
+    const withinHits=sum(inside.map(r=>r.correct)), withinFalse=sum(inside.map(r=>r.false));
+    const crossingRows=inside.filter(r=>r.onset<from).length;
+    const opts={scope,scope_id:key,window_start_ms:start,window_end_ms:end};
+    add('correct_n',correct,'count',selected.length,opts);
+    add('false_n',falseN,'count',selected.length,opts);
+    add('exposure_ms',exposureMs,'ms',presented.filter(r=>r.onset<to&&(r.end??to)>from).length,opts);
+    add('submitted_rows_n',inside.length,'count',inside.length,opts);
+    add('crossing_submitted_rows_n',crossingRows,'count',inside.length,opts);
+    add('submitted_items_per_min',ratio((targets+nonTargets)*60000,end-start),'items/min',targets+nonTargets,{...opts,denominator:end-start});
+    add('submitted_omission_rate',ratio(targets-withinHits,targets),'proportion',targets,{...opts,denominator:targets});
+    add('submitted_false_rate',ratio(withinFalse,nonTargets),'proportion',nonTargets,{...opts,denominator:nonTargets});
+    const perMinute=ratio(correct*60000,end-start);
+    const netPerMinute=ratio((correct-falseN)*60000,end-start);
+    add('correct_per_min',perMinute,'count/min',correct,{...opts,denominator:end-start,...partial});
+    add('net_per_min',netPerMinute,'count/min',selected.length,{...opts,denominator:end-start,...partial});
+    windows.push({start,end,correct,false:falseN,exposureMs,submittedRows:inside.length,
+      submittedTargets:targets,throughput:ratio((targets+nonTargets)*60000,end-start),
+      omissionRate:ratio(targets-withinHits,targets),falseRate:ratio(withinFalse,nonTargets),crossingRows,perMinute,netPerMinute});
+  }
+  const windows=[],halves=[];
+  if(elapsed>0){
+    for(let offset=0;offset<elapsed;offset+=30000) summarizeSpan(offset,Math.min(elapsed,offset+30000),'window_30s',String(offset/30000+1),windows);
+    summarizeSpan(0,elapsed/2,'half','1',halves); summarizeSpan(elapsed/2,elapsed,'half','2',halves);
+  }
+  const complete=windows.filter(w=>w.end-w.start===30000);
+  const centered=(complete.length-1)/2;
+  for(const [id,key] of [['correct_rate_time_slope','perMinute'],['net_rate_time_slope','netPerMinute']]){
+    const trend=complete.length>1?sum(complete.map((w,i)=>(i-centered)*w[key]))/sum(complete.map((_,i)=>(i-centered)**2))*2:null;
+    add(id,trend,'count/min²',complete.length,trend===null?{}:{status:'caution',reason:'descriptive_time_trend'});
+  }
+  let cumulativeH=0,cumulativeF=0;
+  const cumulative=allEvents.sort(byTime).map(e=>{
+    if(e.outcome==='correct') cumulativeH++; else cumulativeF++;
+    return {at:e.eventAt-run.startedAt,correct:cumulativeH,false:cumulativeF};
+  });
+  return {metrics,rowStats,windows,halves,cumulative,quality,intervals:datasets[2][1],terminal};
+}
+
+// export
+
+const FIELDS=[
+  'record_type','schema_version','app_version','participant_id','session_id','phase','trial_id',
+  'protocol_id','protocol_version','parameter','value','row_id','row_index','item_id','item_index','event_id',
+  'state','reason','code','is_target','outcome','pointer_type','primary','button','input_kind',
+  'software_onset_perf_ms','response_close_perf_ms','deadline_perf_ms','handled_perf_ms','event_time_perf_ms','raw_event_timestamp_ms',
+  'client_x_px','client_y_px','stim_x_px','stim_y_px','stim_width_px','stim_height_px','viewport_width_px','viewport_height_px','dpr',
+  'visual_scale','viewport_offset_x_px','viewport_offset_y_px','cell_px','gap_px','frame_delta_ms','long_task_duration_ms',
+  'metric_id','estimate','unit','n','denominator','scope','scope_id','window_start_ms','window_end_ms','status',
+  'algorithm_version','ci_low','ci_high','ci_method','ci_n','ci_block_rows','ci_replicates'
+];
+function csvCell(value){
+  if(value==null||(typeof value==='number'&&!Number.isFinite(value))) return '';
+  let text=String(value);
+  // Prefix quoted spreadsheet text; double the sentinel when it was already literal.
+  if(typeof value==='string'&&(/^[\s\uFEFF]*[=+\-@]/.test(text)||/^[\t\r\n']/.test(text))) text="'"+text;
+  return /[",\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;
+}
+
+function exportCsv(run,results,{dataOrigin='COLLECTED'}={}){
+  const base={schema_version:VERSIONS.schema,app_version:VERSIONS.app,participant_id:run.participantId,
+    session_id:run.sessionId,phase:run.phase,trial_id:run.trialId,protocol_id:run.config.protocolId,
+    protocol_version:run.config.protocolVersion};
+  const lines=[FIELDS.join(',')];
+  const add=(type,data)=>{
+    const row={...base,record_type:type,...data};
+    lines.push(FIELDS.map(field=>csvCell(row[field])).join(','));
+  };
+  const pairs=(type,obj)=>Object.entries(obj).forEach(([parameter,value])=>add(type,{parameter,value}));
+  pairs('metadata',{data_origin:dataOrigin,started_utc:run.startedUtc,
+    time_zone:run.device.zone,time_origin_utc_ms:run.device.timeOrigin,user_agent:run.device.userAgent,
+    platform_hint:run.device.platform,screen_css_width:run.device.screenWidth,screen_css_height:run.device.screenHeight,
+    long_task_observer:run.device.longTaskSupport,input_types:results.quality.inputTypes.join('|'),
+    scoring_version:VERSIONS.score,protocol_fingerprint:protocolFingerprint(run.config),
+    clinical_validation:results.quality.clinicalStatus,doi_status:'unconfirmed'});
+  pairs('config',{duration_s:run.config.duration,practice_rows:run.config.practiceRows,items_per_row:run.config.items,
+    targets_per_row:run.config.targets,seed:run.config.seed,phase_seed:run.phaseSeed,practice_attempt:run.attempt,
+    random_algorithm:VERSIONS.random,
+    deadline_basis:'processing_and_event_time_strictly_before_deadline',
+    cell_css_px:SIZE.cell,gap_css_px:SIZE.gap,row_top_css_px:SIZE.y});
+  add('trial',{state:run.state,reason:run.reason,software_onset_perf_ms:run.startedAt,response_close_perf_ms:run.endedAt,
+    deadline_perf_ms:run.deadline,handled_perf_ms:run.finishedHandlingAt});
+  for(const row of run.rows){
+    const box=row.layout||{};
+    const ids={row_id:row.id,row_index:row.index};
+    add('row',{...ids,state:row.state,software_onset_perf_ms:row.onset,response_close_perf_ms:row.end,
+      stim_x_px:box.x,stim_y_px:box.y,stim_width_px:box.width,stim_height_px:box.height,
+      viewport_width_px:box.viewportWidth,viewport_height_px:box.viewportHeight,dpr:box.dpr,visual_scale:box.scale,
+      viewport_offset_x_px:box.offsetLeft,viewport_offset_y_px:box.offsetTop,cell_px:box.cell,gap_px:box.gap});
+    for(const item of row.items) add('item',{...ids,item_id:item.id,item_index:item.index,code:item.code,is_target:item.target?1:0,
+      stim_x_px:item.box?.x,stim_y_px:item.box?.y,stim_width_px:item.box?.width,stim_height_px:item.box?.height});
+  }
+  for(const e of run.events) add('input_event',{event_id:e.id,row_id:e.rowId,item_id:e.itemId,outcome:e.outcome,
+    input_kind:e.kind,pointer_type:e.pointerType,primary:e.primary==null?null:Number(e.primary),button:e.button,
+    handled_perf_ms:e.handledAt,event_time_perf_ms:e.eventAt,raw_event_timestamp_ms:e.rawTime,
+    client_x_px:e.clientX,client_y_px:e.clientY});
+  for(const frame of run.frames) add('raf_frame',{row_id:frame.rowId,event_time_perf_ms:frame.at,frame_delta_ms:frame.delta});
+  for(const task of run.longTasks) add('long_task',{row_id:task.rowId,event_time_perf_ms:task.at,long_task_duration_ms:task.duration});
+  for(const q of run.qualityEvents) add('quality',{row_id:q.rowId,reason:q.reason,event_time_perf_ms:q.at,
+    viewport_width_px:q.width,viewport_height_px:q.height,dpr:q.dpr,visual_scale:q.scale,
+    viewport_offset_x_px:q.offsetLeft,viewport_offset_y_px:q.offsetTop});
+  for(const flag of results.quality.flags) add('quality',{reason:flag});
+  pairs('quality',{technical_status:results.quality.technicalStatus,comparison_context:results.quality.comparability,
+    statistical_flags:results.quality.statisticalFlags.join('|'),administration_conditions:results.quality.conditions.join('|')});
+  for(const metric of results.metrics) add('metric',{...metric,parameter:'metric_nature',value:metric.nature});
+  return '\uFEFF'+lines.join('\r\n')+'\r\n';
+}
+
+// timing
+function viewport(){
+  const vp=window.visualViewport;
+  return {width:vp?.width??document.documentElement.clientWidth,height:vp?.height??document.documentElement.clientHeight,
+    offsetLeft:vp?.offsetLeft??0,offsetTop:vp?.offsetTop??0,scale:vp?.scale??1,dpr:devicePixelRatio};
+}
+function deviceInfo(){
+  return {zone:Intl.DateTimeFormat().resolvedOptions().timeZone,timeOrigin:performance.timeOrigin,
+    userAgent:navigator.userAgent,platform:navigator.userAgentData?.platform??navigator.platform,
+    screenWidth:screen.width,screenHeight:screen.height,
+    longTaskSupport:!!globalThis.PerformanceObserver?.supportedEntryTypes?.includes('longtask')};
+}
+function eventTimes(event){
+  const handledAt=performance.now(), rawTime=event.timeStamp;
+  const candidate=rawTime>1e12?rawTime-performance.timeOrigin:rawTime;
+  return {handledAt,rawTime,eventAt:Number.isFinite(candidate)&&candidate>0&&candidate<=handledAt?candidate:handledAt};
+}
+function monitorTiming(run,{onFinish,onTick,checkLayout}){
+  const listeners=new AbortController(), options={signal:listeners.signal};
+  let frame=0,timer=0,lastFrame=null,enteredFullscreen=!!document.fullscreenElement;
+  const stateEvent=(reason,at,properties={})=>run.qualityEvents.push({reason,at,rowId:run.current?.id,...properties});
+  function abort(reason){
+    if(!run.active) return;
+    const at=performance.now();
+    stateEvent(reason,at,viewport());
+    if(run.end(reason,at)) onFinish();
+  }
+  function tick(){
+    if(!run.active) return;
+    const now=performance.now();
+    if(run.deadline!==null&&now>=run.deadline){
+      if(run.end('deadline',now)) onFinish();
+    }else onTick(now);
+  }
+  function scheduleDeadline(){
+    if(!run.active||run.deadline===null) return;
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      tick();
+      if(run.active) scheduleDeadline();
+    },Math.max(1,run.deadline-performance.now()));
+  }
+  function sample(ts){
+    if(!run.active) return;
+    if(run.startedAt!==null){
+      const delta=lastFrame===null?null:ts-lastFrame;
+      run.frames.push({at:ts,delta,rowId:run.current?.state==='presented'?run.current.id:null});
+      lastFrame=ts;
+      if(delta>50) stateEvent('frame_gap',ts);
+    }
+    tick();
+    if(run.active) frame=requestAnimationFrame(sample);
+  }
+  function resize(){
+    if(!run.active) return;
+    const size=viewport();
+    stateEvent('viewport_change',performance.now(),size);
+    if(!checkLayout(size)) abort('viewport_invalid');
+  }
+  function fullscreen(){
+    if(!run.active) return;
+    if(document.fullscreenElement) enteredFullscreen=true;
+    else if(enteredFullscreen) abort('fullscreen_exit');
+  }
+  function recordTasks(entries){
+    for(const entry of entries){
+      const end=entry.startTime+entry.duration;
+      if(run.startedAt===null||end<run.startedAt||(run.endedAt!==null&&entry.startTime>=run.endedAt)) continue;
+      const row=run.rows.find(r=>r.onset!==null&&r.onset<=entry.startTime&&(r.end===null||entry.startTime<r.end));
+      run.longTasks.push({at:entry.startTime,duration:entry.duration,rowId:row?.id});
+    }
+  }
+  let observer;
+  if(run.device.longTaskSupport){
+    observer=new PerformanceObserver(list=>recordTasks(list.getEntries()));
+    observer.observe({entryTypes:['longtask']});
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) abort('visibility');},options);
+  window.addEventListener('blur',()=>abort('blur'),options);
+  document.addEventListener('fullscreenchange',fullscreen,options);
+  window.addEventListener('resize',resize,options);
+  window.visualViewport?.addEventListener('resize',resize,options);
+  window.visualViewport?.addEventListener('scroll',resize,options);
+  frame=requestAnimationFrame(sample);
+  return {scheduleDeadline,stop(){
+    listeners.abort(); cancelAnimationFrame(frame); clearTimeout(timer);
+    if(observer){ recordTasks(observer.takeRecords()); observer.disconnect(); }
+  }};
+}
+
+// language
+const words={
+  language:['界面语言','Language'],setup_title:['数字划消','Number cancellation'],
+  setup_lead:['逐行搜索并划消指定目标。标准施测使用桌面鼠标。','Search each row and mark the target. Standard administration uses a desktop mouse.'],
+  participant:['匿名参与者编号','Anonymous participant ID'],participant_hint:['请使用研究编号。','Enter a study ID.'],
+  duration_config:['正式时长（秒）','Formal duration (s)'],practice_config:['练习行数','Practice rows'],
+  items_config:['每行项目数','Items per row'],targets_config:['每行目标数','Targets per row'],seed_config:['随机种子','Random seed'],
+  protocol:['协议','Protocol'],default_protocol:['默认研究协议','Default research protocol'],custom_protocol:['自定义研究协议','Custom research protocol'],
+  seconds:['秒','s'],rows_unit:['行','rows'],items_unit:['项/行','items/row'],
+  advanced:['高级参数','Advanced settings'],show_instructions:['查看指导','View instructions'],
+  instructions:['任务指导','Task instructions'],
+  directions:['从左到右搜索，尽可能快且准确地划消目标。搜索完当前行后，请自行点击“下一行”。','Search from left to right and mark targets as quickly and accurately as possible. Select “Next row” when finished with the current row.'],
+  instructions_extra:['每个标记保留在原处，不能撤销。可以直接提交空白行。','Each mark stays in place. You may submit a row with no selections.'],
+  target:['目标','Target'],distractor:['干扰项','Distractor'],
+  '3-above':['数字 3，上方短线','Number 3, line above'],'3-below':['数字 3，下方短线','Number 3, line below'],
+  '8-above':['数字 8，上方短线','Number 8, line above'],'8-below':['数字 8，下方短线','Number 8, line below'],
+  back_settings:['返回设置','Back to settings'],start_practice:['开始练习','Start practice'],
+  practice:['练习','Practice'],formal:['正式测试','Formal test'],row:['行','Row'],stimuli:['当前行刺激','Stimuli in the current row'],
+  next_row:['下一行','Next row'],end_task:['结束','End task'],continue:['继续','Continue'],
+  end_confirm_title:['结束当前任务？','End this task?'],end_confirm_text:['结束后可导出已记录的数据。','Recorded data can be exported after ending.'],
+  practice_review:['练习结果','Practice results'],download_practice:['导出练习 CSV','Download practice CSV'],
+  repeat_practice:['重新练习','Repeat practice'],start_formal:['开始正式测试','Start formal test'],
+  practice_feedback:['正确划消 {h}，错划 {f}，已提交行遗漏 {o}。','Correct marks {h}, false marks {f}, omissions on submitted rows {o}.'],
+  practice_interrupted:['练习已中断。请重新练习。','Practice was interrupted. Repeat practice to continue.'],
+  narrow:['当前视口无法完整显示一行。请使用更宽的窗口，使可视区域至少为 {width} × {height} CSS 像素。','A full row cannot fit in this viewport. Use a wider window with at least {width} × {height} CSS pixels available.'],
+  invalid_config:['参数超出允许范围，或每行目标数未小于项目数。','A setting is outside the allowed range, or targets per row are not fewer than items.'],
+  new_session:['新建会话','New session'],print:['打印','Print'],download:['导出 CSV','Download CSV'],
+  report_title:['数字划消结果','Number cancellation results'],research_only:['仅供科研使用','For research use only'],
+  completed:['已完成','Completed'],needs_review:['需复核','Review required'],
+  aborted:['测试中断','Interrupted'],no_exposure:['未呈现刺激','No stimulus exposure'],
+  no_submitted_rows:['无已提交行','No submitted rows'],timing_events:['有计时质量事件','Timing quality events'],
+  touch_condition:['触屏条件','Touch condition'],mixed_input:['混合输入','Mixed input'],
+  viewport_invalid:['视口不足或缩放改变','Viewport too small or zoom changed'],visibility:['页面隐藏','Page hidden'],
+  blur:['窗口失焦','Window lost focus'],fullscreen_exit:['退出全屏','Exited fullscreen'],user:['主动结束','Ended by participant'],
+  deadline:['到达截止','Deadline reached'],practice_complete:['练习完成','Practice complete'],
+  frame_gap:['长帧间隔','Long frame gap'],viewport_change:['视口改变','Viewport changed'],
+  practice_state:['练习进行中','In practice'],formal_state:['正式测试中','Testing'],
+  correct_per_min:['正确划消／分钟','Correct marks per minute'],correct_n:['正确划消','Correct marks'],false_n:['错划','False marks'],
+  submitted_omission_rate:['已提交行遗漏率','Submitted-row omission rate'],
+  correct_interval_median_ms:['正确划消间隔中位数','Median correct-mark interval'],correct_interval_iqr_ms:['正确划消间隔四分位距','Correct-mark interval IQR'],
+  duplicate_n:['重复点击','Duplicate inputs'],net_score:['净分 H−F','Raw net score H−F'],
+  submitted_rows_n:['已提交行','Submitted rows'],submitted_items_per_min:['已提交项目／分钟','Submitted items per minute'],
+  submitted_precision:['已提交行选择精确率','Submitted-row selection precision'],submitted_false_rate:['已提交行错划率','Submitted-row false-mark rate'],
+  submitted_hit_rate:['已提交行命中率','Submitted-row hit rate'],longest_no_input_ms:['最长无输入间隔','Longest interval without input'],
+  correct_interval_rmssd_ms:['间隔 RMSSD','Interval RMSSD'],correct_interval_lag1:['间隔一阶相关','Interval lag-1 correlation'],
+  post_error_interval_delta_ms:['错误后匹配间隔差','Matched post-error interval difference'],
+  backward_jump_n:['行内反向跳转','Within-row backward jumps'],correct_rate_time_slope:['正确划消速率斜率','Slope of correct marks per minute'],
+  row_report:['逐行表现','Row performance'],timing_report:['时间趋势','Performance over time'],interval_report:['时间间隔','Timing intervals'],
+  space_report:['搜索顺序与位置','Search order and position'],audit_report:['质量审计','Quality audit'],
+  state:['状态','State'],submitted:['已提交','Submitted'],timed_out:['超时未提交','Timed out without submission'],
+  interrupted:['已中断','Interrupted'],planned:['未呈现','Unpresented'],presented:['已呈现','Presented'],
+  series_position:['位置','Position'],target_count:['目标呈现数','Targets presented'],position_hits:['位置命中率','Position hit rate'],
+  correct_false:['正确／错划','Correct / false'],elapsed:['正式用时','Formal duration'],window:['时间窗','Time window'],
+  exposure:['呈现秒数','Exposure (s)'],throughput:['提交项目／分钟','Submitted items/min'],crossing_rows:['跨窗提交行','Rows crossing into window'],
+  first_half:['前半程','First half'],second_half:['后半程','Second half'],time_axis:['用时（秒）','Elapsed (s)'],
+  marks_axis:['正确／错划次数','Correct / false marks'],correct_interval:['正确划消间隔','Correct-mark interval'],
+  first_latency:['首次选择潜伏期','First selection latency'],row_completion:['行完成时长','Row completion time'],
+  statistic:['统计量','Statistic'],mean:['均值','Mean'],median:['中位数','Median'],sd:['标准差','SD'],iqr:['四分位距','IQR'],
+  mad:['绝对偏差中位数','MAD'],p10:['P10','P10'],p90:['P90','P90'],cv:['变异系数','CV'],
+  count:['样本数','N'],metric:['指标','Measure'],value:['数值','Value'],termination:['结束原因','End reason'],
+  pointer_condition:['输入条件','Input condition'],mouse:['鼠标','Mouse'],touch:['触屏','Touch'],
+  unknown:['未知','Unknown'],software_timing:['时刻为浏览器软件记录。','Timing is recorded by browser software.'],
+  description:['描述性','Descriptive'],audit_counts:['帧间隔事件 {frames}；主线程长任务 {tasks}。','Long frame gaps {frames}; main-thread long tasks {tasks}.'],
+  row_interval:['反应间隔（ms）','Interval (ms)'],frequency:['频次','Frequency'],
+  none:['不可计算','Unavailable'],terminal:['终止行已选','Selections on final unsubmitted row'],
+  submitted_n_note:['基于已提交行的目标','Targets on submitted rows'],
+  intervals_note:['样本为同一行内相邻正确划消的间隔。','Intervals are between successive correct marks within a row.'],
+  ci_note:['行块重采样 95% 描述区间','95% descriptive moving-row-block interval'],
+  timeline_note:['划消按事件时间计数。遗漏率和错划率按提交时刻归入窗口。','Marks are counted by event time. Omission and false-mark rates are grouped by submission time.'],
+  net_per_min:['净划消效率 NCE（个／分钟）','Net cancellation efficiency (NCE/min)'],
+  submitted_d_prime:['d′（探索性）','d′ (exploratory)'],submitted_criterion_c:['反应标准 c','Response criterion c'],
+  correct_interval_cv:['正确划消间隔变异 ICI-CV','Correct-mark interval CV'],
+  partial_session:['部分会话，需单独分析','Partial session; analyze separately'],
+  comparison_context:['施测比较条件','Administration context'],nonstandard_conditions:['非标准施测条件','Nonstandard administration'],
+  standard_mouse_condition:['默认 180 秒鼠标条件','Default 180 s desktop mouse condition'],
+  input_condition_unknown:['输入条件未确认','Input condition unconfirmed'],
+  nature:['指标性质','Measure role'],primary:['主要','Primary'],secondary:['次要','Secondary'],exploratory:['探索性','Exploratory'],
+  discrimination_report:['辨别与特征干扰','Discrimination and distractors'],
+  distractor_presented:['已提交行呈现数','Presented on submitted rows'],
+  constant_mark_pattern:['全划或全未划，估计不可解释','All or no items marked; estimate uninterpretable'],
+  sdt_note:['仅统计已提交行。未划消项目的实际浏览情况未知。','Submitted rows only. Whether unmarked items were inspected is unknown.'],
+  cumulative_marks:['累计划消（实线正确，虚线错误）','Cumulative marks (solid correct, dashed false)'],
+  net_rate_time_slope:['净划消效率斜率','Slope of net marks per minute'],
+  backward_jump_rate:['行内反向跳转率','Within-row backward jump rate'],
+  position_steps:['位置间距（项）','Position gap (items)'],
+  mark_distance_median_px:['相邻划消点击距离中位数','Median distance between marks'],
+  mark_speed_median_px_s:['相邻划消点击距离／时间中位数','Median mark distance per second'],
+  immediate_revisit_rate:['即时重复划消率','Immediate revisit rate'],
+  delayed_revisit_rate:['延迟重复划消率','Delayed revisit rate'],
+  unresolved_revisit_n:['顺序不明的重复划消','Revisits with unresolved order'],
+  app_version:['软件版本','App version'],scoring_version:['计分版本','Scoring version'],
+  protocol_fingerprint:['协议指纹','Protocol fingerprint'],doi_unconfirmed:['尚未确认','Unconfirmed'],
+  clinical_validation:['临床验证','Clinical validation'],unvalidated:['未验证','Unvalidated'],
+  simulated:['模拟数据','Simulated data']
+};
+let language='zh';
+function setLanguage(value){language=value==='en'?'en':'zh';}
+function translate(key,values={}){
+  const pair=words[key];
+  return (pair?.[language==='en'?1:0]??key).replace(/\{(\w+)\}/g,(_,id)=>String(values[id]??''));
+}
+
+// report
+
+function element(tag,content,css){
+  const e=document.createElement(tag);
+  if(content!==undefined) e.textContent=content;
+  if(css) e.className=css;
+  return e;
+}
+
+function format(estimate,unit){
+  if(estimate===null||estimate===undefined) return '—';
+  if(unit==='proportion') return (estimate*100).toFixed(1)+'%';
+  if(unit==='ratio') return estimate.toFixed(2);
+  if(unit==='ms') return Math.round(estimate)+' ms';
+  if(unit==='count/min'||unit==='items/min') return estimate.toFixed(1);
+  if(unit==='css_px'||unit==='css_px/s') return estimate.toFixed(1)+' '+(unit==='css_px'?'px':'px/s');
+  if(unit==='count/min²') return estimate.toFixed(1)+' / min²';
+  return String(estimate);
+}
+function table(headers,rows){
+  const frame=element('div',undefined,'table-frame'),t=element('table',undefined,'results-table');
+  const h=t.createTHead().insertRow();
+  for(const heading of headers){const th=element('th',heading);th.scope='col';h.append(th);}
+  const body=t.createTBody();
+  for(const data of rows){
+    const r=body.insertRow();
+    data.forEach((text,i)=>{
+      const field=element(i===0?'th':'td',text);
+      if(i===0) field.scope='row';
+      r.append(field);
+    });
+  }
+  frame.append(t); return frame;
+}
+function section(key,...children){
+  const detail=element('details');
+  detail.append(element('summary',translate(key)),...children);
+  return detail;
+}
+function svgNode(name,attributes,content){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+  for(const [k,v] of Object.entries(attributes)) node.setAttribute(k,v);
+  if(content!==undefined) node.textContent=content;
+  return node;
+}
+function plot(rows,{xTitle,yTitle,two=false}){
+  if(!rows.length) return element('p',translate('none'),'muted');
+  const svg=svgNode('svg',{viewBox:'0 0 600 192',class:'chart',role:'img',
+    'aria-label':translate(yTitle)+' · '+translate(xTitle)});
+  const left=48,right=575,top=26,bottom=145,barSpace=(right-left)/rows.length;
+  const topValue=Math.max(1,...rows.flatMap(r=>r.values));
+  svg.append(svgNode('path',{d:'M'+left+' '+top+'V'+bottom+'H'+right,stroke:'#9ba7bb',fill:'none'}));
+  const text=(x,y,value,anchor='middle')=>svgNode('text',{x,y,'text-anchor':anchor,fill:'#465065','font-size':11},value);
+  svg.append(text(8,15,translate(yTitle),'start'),text((left+right)/2,184,translate(xTitle)),text(left-5,bottom+3,'0','end'),text(left-5,top+3,String(topValue),'end'));
+  rows.forEach((r,i)=>{
+    const x=left+barSpace*(i+.5),width=Math.min(26,barSpace/(two?3:2));
+    r.values.forEach((value,j)=>{
+      const height=value/topValue*(bottom-top),pos=two?x+(j-1)*width:x-width/2;
+      svg.append(svgNode('rect',{x:pos,y:bottom-height,width:Math.max(1,width-1),height,fill:j===0?'#2B4FC4':'#7C879A'}));
+    });
+    const step=Math.max(1,Math.ceil(rows.length/10));
+    if(i%step===0||i===rows.length-1) svg.append(text(x,161,r.label));
+  });
+  return svg;
+}
+
+function cumulativePlot(points,elapsed){
+  if(!(elapsed>0)) return element('p',translate('none'),'muted');
+  const svg=svgNode('svg',{viewBox:'0 0 600 192',class:'chart',role:'img','aria-label':translate('cumulative_marks')});
+  const left=46,right=573,top=22,bottom=144,topValue=Math.max(1,points.at(-1)?.correct??0,points.at(-1)?.false??0);
+  const x=at=>left+at/elapsed*(right-left), y=count=>bottom-count/topValue*(bottom-top);
+  svg.append(svgNode('path',{d:'M'+left+' '+top+'V'+bottom+'H'+right,stroke:'#9ba7bb',fill:'none'}));
+  for(const [key,color] of [['correct','#2B4FC4'],['false','#697487']]){
+    let path='M'+left+' '+bottom, previous=0;
+    for(const point of points){
+      if(point[key]===previous) continue;
+      path+='H'+x(point.at).toFixed(2)+'V'+y(point[key]).toFixed(2);
+      previous=point[key];
+    }
+    svg.append(svgNode('path',{d:path+'H'+right,stroke:color,fill:'none','stroke-width':2,
+      ...(key==='false'?{'stroke-dasharray':'5 3'}:{})}));
+  }
+  const label=(at,height,value,anchor='middle')=>svgNode('text',{x:at,y:height,'text-anchor':anchor,fill:'#465065','font-size':11},value);
+  svg.append(label(left-4,top+4,String(topValue),'end'),label(left-4,bottom+4,'0','end'),
+    label(left,163,'0'),label(right,163,(elapsed/1000).toFixed(1)),
+    label((left+right)/2,184,translate('time_axis')),label(left,13,translate('cumulative_marks'),'start'));
+  return svg;
+}
+
+function renderReport(root,run,result){
+  const t=translate, metrics=new Map(result.metrics.filter(m=>m.scope==='overall').map(m=>[m.metric_id,m]));
+  const display=m=>format(m?.status==='invalid'?null:m?.estimate,m?.metric_id.endsWith('_cv')?'proportion':m?.unit);
+  const value=id=>display(metrics.get(id));
+  const title=element('h1',t('report_title'));title.tabIndex=-1;
+  const elapsed=metrics.get('elapsed_ms').estimate;
+  const meta=element('p',[run.participantId,run.config.protocolId,
+    ...(run.config.protocolId==='CT-NCT-CUSTOM'?[t('custom_protocol')]:[]),
+    t('elapsed')+' '+(elapsed===null?'—':(elapsed/1000).toFixed(1)+' '+t('seconds'))].join(' · '),'report-meta');
+  const q=result.quality;
+  const notes=[q.technicalStatus,...q.technicalFlags.filter(k=>k!==q.technicalStatus),...q.conditions,...q.statisticalFlags];
+  if(q.partial) notes.push('partial_session');
+  if(run.state==='aborted'&&run.reason) notes.push(run.reason);
+  const status=element('p',[...new Set(notes.map(t))].join(' · '),'report-status');
+  status.setAttribute('role','status');
+  const core=element('div',undefined,'metric-grid');
+  for(const key of ['net_per_min','submitted_d_prime','submitted_omission_rate','correct_interval_median_ms',
+    'correct_interval_cv','submitted_false_rate']){
+    const m=metrics.get(key);
+    const card=element('div',undefined,'metric'+(m.nature==='primary'?' primary':''));
+    card.dataset.metric=key;
+    card.append(element('p',t(key),'name'),element('p',value(key),'value'));
+    if(key!=='net_per_min') card.append(element('p','N = '+m.n,'n'));
+    core.append(card);
+  }
+  const terminal=result.terminal;
+  const rowPanel=section('row_report',
+    table([t('metric'),t('value'),'N',t('nature')],['net_per_min','correct_per_min','correct_n','false_n',
+      'submitted_rows_n','submitted_items_per_min','submitted_hit_rate','submitted_precision','net_score','duplicate_n']
+      .map(k=>[t(k),value(k),metrics.get(k).n,t(metrics.get(k).nature)])),
+    ...(terminal?[element('p',t('terminal')+' · '+t(terminal.state)+' · '+terminal.correct+' / '+terminal.false,'muted')]:[]),
+    table([t('row'),t('state'),t('correct_n'),t('false_n'),t('duplicate_n'),t('row_completion')],
+      result.rowStats.map(r=>[r.index,t(r.state),r.correct,r.false,r.repeats,format(r.completion,'ms')])));
+  const featureMetrics=new Map(result.metrics.filter(m=>m.scope==='distractor').map(m=>[m.metric_id+':'+m.scope_id,m]));
+  const discrimination=section('discrimination_report',
+    table([t('metric'),t('value'),'N',t('state')],['submitted_d_prime','submitted_criterion_c'].map(k=>{
+      const m=metrics.get(k);
+      return [t(k),value(k),m.n,t(m.status==='invalid'?'constant_mark_pattern':m.status==='not_applicable'?'none':'exploratory')];
+    })),
+    element('p',t('sdt_note'),'muted'),
+    table([t('distractor'),t('false_n'),t('distractor_presented'),t('submitted_false_rate')],STIMULI.slice(1).map(code=>[
+      t(code),display(featureMetrics.get('distractor_false_n:'+code)),
+      display(featureMetrics.get('distractor_presented_n:'+code)),display(featureMetrics.get('distractor_false_rate:'+code))
+    ])));
+  const bins=result.windows.map(w=>({label:String(w.start/1000),values:[w.correct,w.false]}));
+  const spans=[...result.halves.map((w,i)=>({...w,label:t(i?'second_half':'first_half')})),
+    ...result.windows.map(w=>({...w,label:(w.start/1000)+'–'+(w.end/1000).toFixed(w.end%1000?1:0)}))];
+  const timePanel=section('timing_report',plot(bins,{xTitle:'time_axis',yTitle:'marks_axis',two:true}),
+    cumulativePlot(result.cumulative,elapsed),
+    element('p',t('timeline_note'),'muted'),
+    table([t('window'),t('correct_false'),t('net_per_min'),t('exposure'),t('throughput'),t('submitted_omission_rate'),t('submitted_false_rate'),t('crossing_rows')],
+      spans.map(w=>[w.label,w.correct+' / '+w.false,format(w.netPerMinute,'count/min'),(w.exposureMs/1000).toFixed(2),format(w.throughput,'items/min'),
+        format(w.omissionRate,'proportion'),format(w.falseRate,'proportion'),w.crossingRows])),
+    table([t('metric'),t('value'),'N'],['longest_no_input_ms','correct_rate_time_slope','net_rate_time_slope'].map(k=>[t(k),value(k),metrics.get(k).n])));
+  const intervalData=result.intervals;
+  const max=Math.max(1,...intervalData);
+  const bucketCount=intervalData.length?Math.min(9,Math.max(1,Math.ceil(Math.sqrt(intervalData.length)))):0;
+  const histogram=Array.from({length:bucketCount},(_,i)=>({label:String(Math.round(i*max/bucketCount)),values:[0]}));
+  for(const interval of intervalData) histogram[Math.min(bucketCount-1,Math.floor(interval/max*bucketCount))].values[0]++;
+  const intervalPanel=section('interval_report',plot(histogram,{xTitle:'row_interval',yTitle:'frequency'}),
+    element('p',t('intervals_note'),'muted'),
+    table([t('statistic'),...['first_latency','row_completion','correct_interval'].map(t)],
+      ['median','mean','sd','iqr','mad','p10','p90','cv','count'].map(stat=>[
+        t(stat),...['first_latency','row_completion','correct_interval'].map(prefix=>stat==='count'
+          ?metrics.get(prefix+'_median_ms').n:value(prefix+'_'+stat+(stat==='cv'?'':'_ms')))])),
+    table([t('metric'),t('value'),'N'],['correct_interval_rmssd_ms','correct_interval_lag1','post_error_interval_delta_ms']
+      .map(k=>[t(k),value(k),metrics.get(k).n])));
+  const positions=new Map(result.metrics.filter(m=>m.scope==='position').map(m=>[m.metric_id+':'+m.scope_id,m]));
+  const distanceMetrics=new Map(result.metrics.filter(m=>m.scope==='distance_band').map(m=>[m.metric_id+':'+m.scope_id,m]));
+  const spacePanel=section('space_report',
+    table([t('metric'),t('value'),'N'],['backward_jump_n','backward_jump_rate','mark_distance_median_px',
+      'mark_speed_median_px_s','immediate_revisit_rate','delayed_revisit_rate','unresolved_revisit_n']
+      .map(k=>[t(k),value(k),metrics.get(k).n])),
+    table([t('position_steps'),t('correct_interval_median_ms'),t('correct_interval_cv'),'N'],['1','2','3+'].map(band=>[
+      band,display(distanceMetrics.get('correct_interval_median_ms:'+band)),
+      display(distanceMetrics.get('correct_interval_cv:'+band)),distanceMetrics.get('correct_interval_median_ms:'+band).n
+    ])),
+    table([t('series_position'),t('target_count'),t('position_hits'),t('duplicate_n')],
+      Array.from({length:run.config.items},(_,i)=>[i+1,positions.get('target_position_n:'+(i+1)).estimate,
+        format(positions.get('target_position_hit_rate:'+(i+1)).estimate,'proportion'),
+        positions.get('position_duplicate_n:'+(i+1)).estimate])));
+  const ciRows=['submitted_omission_rate','submitted_false_rate'].map(k=>metrics.get(k)).filter(m=>m.ci_method);
+  const auditPanel=section('audit_report',
+    table([t('metric'),t('value')],[[t('termination'),t(run.reason??'unknown')],
+      [t('pointer_condition'),q.inputTypes.map(t).join(' / ')||t('unknown')],
+      [t('comparison_context'),t(q.comparability)],[t('clinical_validation'),t(q.clinicalStatus)],
+      [t('app_version'),VERSIONS.app],[t('scoring_version'),VERSIONS.score],
+      [t('protocol_fingerprint'),protocolFingerprint(run.config)],['DOI',t('doi_unconfirmed')],
+      [t('seed_config'),run.config.seed],['Session ID',run.sessionId]]),
+    element('p',t('audit_counts',{frames:run.qualityEvents.filter(q=>q.reason==='frame_gap').length,tasks:run.longTasks.length}),'muted'),
+    element('p',t('software_timing'),'muted'),
+    ...(ciRows.length?[table([t('metric'),t('ci_note'),'N'],ciRows.map(m=>[t(m.metric_id),
+      format(m.ci_low,'proportion')+'–'+format(m.ci_high,'proportion'),m.ci_n]))]:[]));
+  const details=element('div',undefined,'report-sections');
+  details.append(rowPanel,discrimination,timePanel,intervalPanel,spacePanel,auditPanel);
+  const block=element('div',undefined,'card');
+  block.append(title,meta,status,core,details);
+  root.replaceChildren(block);
+  return title;
+}
+
+// app
+
+const NS='http://www.w3.org/2000/svg';
+const digitPath={
+  3:'M20 20C23 16 36 16 36 23C36 27 32 28 27 28C33 28 37 30 37 35C37 42 23 43 19 38',
+  8:'M28 28C17 27 18 17 28 17C38 17 39 27 28 28C15 29 18 41 28 41C39 41 41 29 28 28Z'
+};
+function stimulus(code,itemId){
+  const tile=element('div',undefined,'stimulus');
+  tile.setAttribute('role','img'); tile.setAttribute('aria-label',translate(code));
+  if(itemId) tile.dataset.itemId=itemId;
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 56 56'); svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(NS,'path');
+  path.setAttribute('d',digitPath[code[0]]+(code.endsWith('above')?' M21 10H35':' M21 47H35'));
+  path.setAttribute('fill','none'); path.setAttribute('stroke','currentColor');
+  path.setAttribute('stroke-width','2.6'); path.setAttribute('stroke-linecap','round'); path.setAttribute('stroke-linejoin','round');
+  svg.append(path); tile.append(svg);
+  return tile;
+}
+
+function startApp(){
+  const byId=id=>document.getElementById(id), t=translate;
+  const views={idle:'view-idle',instructions:'view-instructions',practice:'view-task',running:'view-task',
+    practice_review:'view-practice-review',finished:'view-report',aborted:'view-report'};
+  const form=byId('setup'), plane=byId('hit-plane'), rowNode=byId('stimulus-row'), next=byId('next-row');
+  const dialog=byId('end-dialog');
+  let state='idle',config,sessionId,participantId,attempt=0,run,results,layout,timing,rowFrame=0,lastSecond;
+  function show(nextState,title=null){
+    state=nextState;
+    for(const id of new Set(Object.values(views))) byId(id).hidden=id!==views[nextState];
+    document.body.classList.toggle('in-task',state==='practice'||state==='running');
+    (title??byId(views[state]).querySelector('h1'))?.focus();
+  }
+  function readConfig(){
+    const data=new FormData(form);
+    return configFrom(Object.fromEntries(data));
+  }
+  function setupSummary(){
+    const {config,errors}=readConfig(),title=errors.length?t('custom_protocol'):t(config.protocolId==='CT-NCT-01'?'default_protocol':'custom_protocol');
+    byId('protocol-summary').replaceChildren(element('strong',title),
+      element('span',String(config.duration||'—')+' '+t('seconds')),
+      element('span',t('practice')+' '+String(config.practiceRows||'—')+' '+t('rows_unit')),
+      element('span',String(config.items||'—')+' '+t('items_unit')));
+  }
+  function examples(){
+    byId('stim-examples').replaceChildren(...STIMULI.map((code,i)=>{
+      const figure=element('figure',undefined,'example');
+      figure.append(stimulus(code),element('figcaption',t(i===0?'target':'distractor')));
+      return figure;
+    }));
+  }
+  function renderPractice(){
+    const m=new Map(results.metrics.filter(x=>x.scope==='overall').map(x=>[x.metric_id,x.estimate]));
+    byId('practice-feedback').textContent=run.state==='aborted'?t('practice_interrupted'):
+      t('practice_feedback',{h:m.get('correct_n'),f:m.get('false_n'),o:m.get('submitted_omission_n')??'—'});
+    byId('start-formal').disabled=run.state!=='finished';
+  }
+  function localize(){
+    const lang=byId('language').value;
+    setLanguage(lang);
+    document.documentElement.lang=lang==='en'?'en':'zh-CN';
+    document.title='Open CT · '+t('setup_title');
+    document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
+    setupSummary(); examples(); rowNode.setAttribute('aria-label',t('stimuli'));
+    if(state==='practice_review') renderPractice();
+    if(state==='finished'||state==='aborted') renderReport(byId('report'),run,results);
+  }
+  function formError(id,message=''){
+    const el=byId(id); el.textContent=message; el.hidden=!message;
+  }
+  function prepLayout(errorId){
+    const view=viewport(),width=layoutWidth(config.items);
+    const proposal={x:Math.floor(view.offsetLeft+(view.width-width)/2),y:SIZE.y,width,height:SIZE.cell,cell:SIZE.cell,gap:SIZE.gap,
+      viewportWidth:view.width,viewportHeight:view.height,dpr:view.dpr,scale:view.scale,offsetLeft:view.offsetLeft,offsetTop:view.offsetTop};
+    if(!layoutFits(proposal,view.width,view.height,view.offsetLeft,view.offsetTop)){
+      formError(errorId,t('narrow',{width:width+2*SIZE.margin,height:SIZE.minHeight}));
+      return null;
+    }
+    formError(errorId); return proposal;
+  }
+  function displayTime(now){
+    if(run.phase!=='formal'||run.deadline===null) return;
+    const value=Math.max(0,Math.ceil((run.deadline-now)/1000));
+    if(value===lastSecond) return;
+    lastSecond=value;
+    byId('remaining').textContent=Math.floor(value/60)+':'+String(value%60).padStart(2,'0');
+  }
+  function finish(){
+    if(state!=='running'&&state!=='practice') return;
+    cancelAnimationFrame(rowFrame); rowFrame=0; timing.stop();
+    rowNode.replaceChildren(); next.disabled=true;
+    if(dialog.open) dialog.close();
+    results=score(run);
+    if(run.phase==='practice'){
+      renderPractice();
+      show('practice_review');
+    }else{
+      const title=renderReport(byId('report'),run,results);
+      show(run.state,title);
+    }
+  }
+  function queueRow(restoreNextFocus=false){
+    const row=run.planNext();
+    if(!row) return;
+    const currentRun=run;
+    next.disabled=true; rowNode.replaceChildren();
+    rowFrame=requestAnimationFrame(()=>{
+      rowFrame=0;
+      if(run!==currentRun||!run.active) return;
+      if(run.deadline!==null&&performance.now()>=run.deadline){
+        run.end('deadline',performance.now()); finish(); return;
+      }
+      for(const item of row.items) rowNode.append(stimulus(item.code,item.id));
+      const onset=performance.now();
+      const rect=node=>{const {x,y,width,height}=node.getBoundingClientRect();return {x,y,width,height};};
+      const view=viewport();
+      const actual={...layout,...rect(rowNode),viewportWidth:view.width,viewportHeight:view.height,
+        offsetLeft:view.offsetLeft,offsetTop:view.offsetTop,boxes:[...rowNode.children].map(rect)};
+      if(!run.present(row.id,onset,actual)){ if(!run.active) finish(); return; }
+      if(row.index===1){
+        run.startedUtc=new Date(performance.timeOrigin+onset).toISOString();
+        timing.scheduleDeadline();
+      }
+      next.disabled=false;
+      if(restoreNextFocus) next.focus();
+      byId('progress').textContent=t('row')+' '+row.index+(run.phase==='practice'?' / '+config.practiceRows:'');
+      displayTime(onset);
+    });
+  }
+  function begin(phase){
+    if(phase==='practice'&&state!=='instructions'&&state!=='practice_review') return;
+    if(phase==='formal'&&(state!=='practice_review'||run.state!=='finished')) return;
+    const errorId=state==='instructions'?'instructions-error':'review-error';
+    const proposed=prepLayout(errorId);
+    if(!proposed) return;
+    layout=proposed;
+    if(phase==='practice') attempt++;
+    run=new Run({config,phase,attempt:phase==='practice'?attempt:0,participantId,sessionId,startedUtc:new Date().toISOString(),device:deviceInfo()});
+    results=null; lastSecond=null;
+    rowNode.style.left=layout.x+'px'; rowNode.style.top=layout.y+'px';
+    next.style.left=(layout.x+layout.width)+'px'; next.style.top=(layout.y+layout.height+14)+'px';
+    next.style.transform='translateX(-100%)';
+    byId('phase-label').textContent=t(phase==='formal'?'formal':'practice');
+    byId('progress').textContent=''; byId('remaining').textContent='';
+    show(phase==='practice'?'practice':'running');
+    timing=monitorTiming(run,{onFinish:finish,onTick:displayTime,checkLayout:v=>
+      v.scale===layout.scale&&v.dpr===layout.dpr&&layoutFits(layout,v.width,v.height,v.offsetLeft,v.offsetTop)});
+    queueRow(true);
+  }
+  function save(){
+    if(!run||!results) return;
+    const content=exportCsv(run,results), blob=new Blob([content],{type:'text/csv;charset=utf-8'});
+    const link=element('a');
+    const participant=run.participantId.replace(/[^\w.-]/g,'_').slice(0,40);
+    link.href=URL.createObjectURL(blob);
+    link.download=['Open_CT',participant,run.sessionId,run.trialId].join('_')+'.csv';
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
+
+  byId('language').addEventListener('change',localize);
+  form.addEventListener('input',()=>{setupSummary();formError('setup-error');});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if(state!=='idle') return;
+    const validated=readConfig();
+    if(validated.errors.length){formError('setup-error',t('invalid_config'));return;}
+    config=validated.config;
+    if(!config.seed) config.seed=freshSeed();
+    if(!prepLayout('setup-error')) return;
+    participantId=byId('participant').value.trim()||'P01';
+    sessionId=typeof crypto.randomUUID==='function'?crypto.randomUUID():freshSeed();
+    attempt=0;run=null;results=null;
+    formError('instructions-error');
+    show('instructions');
+  });
+  byId('back-settings').addEventListener('click',()=>show('idle'));
+  byId('start-practice').addEventListener('click',()=>begin('practice'));
+  byId('repeat-practice').addEventListener('click',()=>begin('practice'));
+  byId('start-formal').addEventListener('click',()=>begin('formal'));
+  next.addEventListener('click',event=>{
+    if(!run?.active||dialog.open) return;
+    const times=eventTimes(event),row=run.current;
+    const result=run.submit(row?.id,times.handledAt,times.eventAt);
+    if(!run.active) finish();
+    else if(result==='submitted') queueRow(true);
+  });
+  plane.addEventListener('pointerdown',event=>{
+    if(!run?.active||dialog.open) return;
+    event.preventDefault();
+    const tile=event.target.closest('[data-item-id]');
+    const outcome=run.select({rowId:run.current?.id,itemId:tile?.dataset.itemId??null,
+      pointerType:event.pointerType,primary:event.isPrimary,button:event.button,
+      clientX:event.clientX,clientY:event.clientY,...eventTimes(event)});
+    if(outcome==='correct'||outcome==='incorrect') tile.classList.add('marked');
+    if(!run.active) finish();
+  });
+  byId('request-end').addEventListener('click',()=>{if(run?.active&&!dialog.open) dialog.showModal();});
+  byId('cancel-end').addEventListener('click',()=>dialog.close());
+  byId('confirm-end').addEventListener('click',()=>{if(run?.end('user',performance.now())) finish();});
+  byId('save-practice').addEventListener('click',save); byId('save-formal').addEventListener('click',save);
+  byId('again').addEventListener('click',()=>{run=null;results=null;show('idle');});
+  byId('print-report').addEventListener('click',()=>window.print());
+  localize();
+}
+startApp();
+
+})();</script>
+</body>
+</html>
